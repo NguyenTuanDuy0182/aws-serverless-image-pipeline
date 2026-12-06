@@ -1,0 +1,173 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Trang-1" id="QxLaJvDrPtfNY5ovMcfv">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="9edus2FSW6KePfEAE-NK-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fontSize=15;fontStyle=1;fillColor=#F8FAFC;strokeColor=#232F3E;strokeWidth=2;dashed=0;" value="AWS Cloud (Region: us-east-1) — Account: 493359774881 | IAM: LabRole" vertex="1">
+          <mxGeometry height="920" width="1340" x="720" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontSize=12;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" value="CHÚ THÍCH 4 LUỒNG KIẾN TRÚC&#xa;■ Luồng 1 (Xanh dương): Xử lý ảnh chính (Event-Driven)&#xa;■ Luồng 2 (Đỏ): Xử lý lỗi (DLQ), SNS &amp; CloudWatch Alarms&#xa;■ Luồng 3 (Xanh lá): Website Gallery &amp; Presigned URL&#xa;■ Luồng 4 (Tím): CI/CD tự động triển khai &amp; kiểm thử" vertex="1">
+          <mxGeometry height="105" width="380" x="750" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;" value="User / Client&#xa;(Upload ảnh)" vertex="1">
+          <mxGeometry height="80" width="40" x="560" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-4" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;fontStyle=1;" value="User / Viewer&#xa;(Xem Gallery)" vertex="1">
+          <mxGeometry height="80" width="40" x="560" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontSize=12;" value="Developer / GitHub Repo&#xa;(Code, Template, Test Samples)" vertex="1">
+          <mxGeometry height="75" width="170" x="500" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontSize=12;" value="Amazon S3 (Input)&lt;br&gt;imgproc-input-24110206&lt;br&gt;[Block Public Access]" vertex="1">
+          <mxGeometry height="75" width="180" x="780" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;strokeWidth=1.5;dashed=1;fontSize=11;" value="S3 Event Notification&#xa;ObjectCreated&#xa;Suffix: .jpg, .png, .webp" vertex="1">
+          <mxGeometry height="65" width="165" x="1030" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2.5;fontStyle=1;fontSize=12;" value="AWS Lambda (Processor)&#xa;Runtime: Python 3.12 | Role: LabRole&#xa;Layer: Pillow (x86_64)&#xa;Filter: MIME &amp; Size &lt;= 5MB" vertex="1">
+          <mxGeometry height="95" width="230" x="1270" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontSize=12;" value="Amazon S3 (Output)&lt;br&gt;imgproc-output-24110206&lt;br&gt;3 Sizes + Watermark&lt;br&gt;[No Event Trigger - Anti-Loop]" vertex="1">
+          <mxGeometry height="85" width="210" x="1620" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;fontStyle=1;fontSize=12;" value="Amazon DynamoDB&#xa;Table: ImageMetadata&#xa;PK: image_id (On-Demand)" vertex="1">
+          <mxGeometry height="80" width="210" x="1620" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-11" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontColor=#1D4ED8;" target="9edus2FSW6KePfEAE-NK-6" value="1.1 Upload ảnh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-12" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontColor=#1D4ED8;" target="9edus2FSW6KePfEAE-NK-7" value="1.2 Trigger">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-13" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontColor=#1D4ED8;" target="9edus2FSW6KePfEAE-NK-8" value="1.3 Invoke">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-14" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontColor=#1D4ED8;" target="9edus2FSW6KePfEAE-NK-9" value="1.4a Ghi 3 thumbnails + watermark">
+          <mxGeometry relative="1" x="1" y="-65" as="geometry">
+            <mxPoint x="30" y="-7" as="offset" />
+            <Array as="points">
+              <mxPoint x="1550" y="355" />
+              <mxPoint x="1550" y="302" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-15" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=2;fontStyle=1;fontColor=#1D4ED8;" target="9edus2FSW6KePfEAE-NK-10" value="1.4b Lưu metadata">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1550" y="385" />
+              <mxPoint x="1550" y="445" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontSize=11;align=left;spacingLeft=10;" value="Amazon CloudWatch&#xa;• Lambda Execution Logs&#xa;• Alarm 1: Lambda Errors &gt; 0&#xa;• Alarm 2: Missing Thumbnail (Timeout)" vertex="1">
+          <mxGeometry height="90" width="260" x="1255" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontSize=11;" value="Amazon SQS (DLQ)&#xa;imgproc-dlq&#xa;[Lưu event lỗi sau Retry]" vertex="1">
+          <mxGeometry height="75" width="180" x="1620" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontSize=12;" value="Amazon SNS&#xa;imgproc-alerts" vertex="1">
+          <mxGeometry height="60" width="150" x="1870" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=2;fontStyle=1;fontSize=12;" value="Email Alerts" vertex="1">
+          <mxGeometry height="60" width="140" x="2085" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-20" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=1.8;dashed=1;fontStyle=1;fontColor=#B91C1C;" target="9edus2FSW6KePfEAE-NK-16" value="2.1 Ghi Logs &amp; Metrics">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-21" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontColor=#B91C1C;" target="9edus2FSW6KePfEAE-NK-17" value="2.2 On Failure / Retry exhausted">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1540" y="335" />
+              <mxPoint x="1540" y="172" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-22" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontColor=#B91C1C;" target="9edus2FSW6KePfEAE-NK-18" value="2.3 Trigger Alert">
+          <mxGeometry relative="1" x="-0.0071" y="-18" as="geometry">
+            <mxPoint x="-18" y="18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-23" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontColor=#B91C1C;" target="9edus2FSW6KePfEAE-NK-19" value="2.4 Gửi Email">
+          <mxGeometry relative="1" x="-0.0769" y="-18" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontSize=12;" value="Static Website Hosting&#xa;(S3 Web / CloudFront)&#xa;Giao diện Web Gallery" vertex="1">
+          <mxGeometry height="75" width="180" x="780" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontSize=12;" value="Amazon API Gateway&#xa;REST / HTTP API&#xa;(GET /images)" vertex="1">
+          <mxGeometry height="75" width="175" x="1030" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-26" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontSize=12;" value="AWS Lambda (Gallery API)&#xa;Role: LabRole&#xa;Đọc danh sách &amp; tạo Presigned URL" vertex="1">
+          <mxGeometry height="75" width="220" x="1275" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-27" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontColor=#15803D;" target="9edus2FSW6KePfEAE-NK-24" value="3.1 Truy cập Web">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-28" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontColor=#15803D;" target="9edus2FSW6KePfEAE-NK-25" value="3.2 Gọi API">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-29" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontColor=#15803D;" target="9edus2FSW6KePfEAE-NK-26" value="3.3 Invoke">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-30" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;fontStyle=1;fontColor=#15803D;" target="9edus2FSW6KePfEAE-NK-10" value="3.4a Query Metadata">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1725" y="620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-31" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;dashed=1;fontStyle=1;fontColor=#15803D;" target="9edus2FSW6KePfEAE-NK-9" value="3.4b Tạo Presigned URL">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1890" y="650" />
+              <mxPoint x="1890" y="302" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-32" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontSize=11;" value="S3 Source Bucket&#xa;source.zip (Versioning)&#xa;[Thay thế CodeConnections]" vertex="1">
+          <mxGeometry height="75" width="180" x="780" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-33" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontSize=12;" value="AWS CodePipeline &amp;&#xa;AWS CodeBuild&#xa;[Gắn LabRole]" vertex="1">
+          <mxGeometry height="75" width="180" x="1030" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontSize=12;" value="AWS CloudFormation / SAM&#xa;Parameterized Template&#xa;[Deploy S3, Lambda, DynamoDB]" vertex="1">
+          <mxGeometry height="75" width="220" x="1285" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-35" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;strokeWidth=2;dashed=1;fontStyle=1;fontSize=11;" value="CodeBuild Test Stage&amp;nbsp;&lt;div&gt;&amp;nbsp;sau khi Deploy xong&lt;/div&gt;" vertex="1">
+          <mxGeometry height="75" width="210" x="1620" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-36" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontColor=#6B21A8;" target="9edus2FSW6KePfEAE-NK-32" value="4.1 Push source.zip">
+          <mxGeometry relative="1" x="-0.0909" y="-22" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-37" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontColor=#6B21A8;" target="9edus2FSW6KePfEAE-NK-33" value="4.2 Trigger Build">
+          <mxGeometry relative="1" x="0.1429" y="-12" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-38" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontColor=#6B21A8;" target="9edus2FSW6KePfEAE-NK-34" value="4.3 Deploy Stack">
+          <mxGeometry relative="1" x="0.0667" y="-12" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-39" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7E22CE;strokeWidth=2;fontStyle=1;fontColor=#6B21A8;" target="9edus2FSW6KePfEAE-NK-35" value="4.4 Chạy Auto Test">
+          <mxGeometry relative="1" x="-0.0435" y="-12" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9edus2FSW6KePfEAE-NK-40" edge="1" parent="1" source="9edus2FSW6KePfEAE-NK-35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7E22CE;strokeWidth=1.5;dashed=1;fontStyle=1;fontColor=#6B21A8;" target="9edus2FSW6KePfEAE-NK-6" value="4.5 Test Upload">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1950" y="887" />
+              <mxPoint x="1950" y="525" />
+              <mxPoint x="870" y="525" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
