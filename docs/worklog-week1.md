@@ -22,3 +22,25 @@
 | **Tổng cộng** | | **8.0h** | | |
 
 ---
+
+## 2. Thành viên B: Nguyễn Tuấn Duy — MSSV: `24110182`
+* **Vai trò:** Quản lý mã nguồn (Git), Cơ sở dữ liệu (DynamoDB), Xử lý ảnh (Lambda Layer) & Kiểm thử
+* **Tổng thời gian thực hiện:** **8.0 giờ**
+
+| Ngày | Công việc thực hiện | Thời gian (giờ) | Minh chứng / Kết quả | Mức độ sử dụng AI |
+| :--- | :--- | :---: | :--- | :--- |
+| 06/12/2026 | Khởi tạo GitHub Repository, dựng cây thư mục chuẩn cho dự án Serverless, viết đặc tả kỹ thuật (`README.md`) và cấu hình `.gitignore` | 1.5h | Commit khởi tạo repo (`02bf715`), `README.md`, `.gitignore` | Dùng AI tham khảo cấu trúc repo chuẩn & schema DynamoDB |
+| 06/12/2026 | Thiết kế schema, khởi tạo bảng DynamoDB `ImageMetadata` (Partition Key: `image_id`, chế độ On-demand, gắn đầy đủ Tags), thêm item mẫu kiểm chứng schema và chụp minh chứng | 2.0h | `docs/evidence/week1/06-dynamodb-table.jpg`, `06b-dynamodb-sample-item.jpg` | Tự thực hiện trực tiếp trên AWS Console |
+| 06/12/2026 | Nghiên cứu và viết script build Pillow Lambda Layer bản Linux `manylinux2014_x86_64` tương thích Python 3.12 runtime, kiểm tra các thư viện native `.so` (`_imaging`, `_webp`, ...) và đóng gói `pillow-layer.zip` | 2.5h | `layer/build_layer.ps1`, kiểm chứng cấu trúc `layer/python/PIL/*.so` | Dùng AI tham khảo các cờ `pip install --platform` đa nền tảng cho AWS Lambda |
+| 06/12/2026 | Xác nhận email đăng ký nhận cảnh báo SNS và xây dựng script tạo bộ 6 file kiểm thử (ảnh hợp lệ JPG/PNG/WebP, quá dung lượng > 5 MB, giả mạo MIME, định dạng không hỗ trợ PDF) | 1.0h | `tests/generate_samples.py`, `tests/samples/` | Dùng AI tham khảo script sinh ảnh test nhiễu ngẫu nhiên theo dung lượng |
+| 06/12/2026 | Review chéo sơ đồ kiến trúc `docs/architecture.png` đối chiếu với hạ tầng AWS thực tế đã khởi tạo và hoàn thiện Worklog Tuần 1 | 1.0h | `docs/worklog-week1.md` | Tự thực hiện |
+| **Tổng cộng** | | **8.0h** | | |
+
+---
+
+## 3. Xác nhận hoàn thành Tuần 1
+* [x] Toàn bộ tài nguyên nền tảng (S3, DynamoDB `ImageMetadata`, SQS DLQ, SNS Alerts) đã được khởi tạo tại Region `us-east-1` (Account `493359774881`).
+* [x] Mọi tài nguyên đều được gắn đủ 2 thẻ quy chuẩn `Project = ServerlessImagePipeline` và `Owner = 24110206-24110182`.
+* [x] Toàn bộ ảnh minh chứng hiển thị rõ Account ID, Region và thời gian thực hiện.
+* [x] Đã chuẩn bị sẵn Pillow Lambda Layer (`manylinux2014_x86_64`, Python 3.12) và bộ dữ liệu kiểm thử phục vụ phát triển Lambda ở Tuần 2.
+* [x] Cả hai thành viên đã hoàn thành **8.0 giờ/thành viên** (tổng **16.0 giờ** toàn nhóm) và tắt phiên Lab (`End Lab`) sau khi thực hành.
