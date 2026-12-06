@@ -22,23 +22,3 @@
 | **Tổng cộng** | | **8.0h** | | |
 
 ---
-
-## 2. Thành viên B: `Nguyễn Tuấn Duy` — MSSV: `24110182`
-* **Vai trò:** Quản lý mã nguồn (Git), Cơ sở dữ liệu (DynamoDB), Xử lý ảnh & Kiểm thử
-* **Tổng thời gian thực hiện:** **8.0 giờ**
-
-| Ngày | Công việc thực hiện | Thời gian (giờ) | Minh chứng / Kết quả | Mức độ sử dụng AI |
-| :--- | :--- | :---: | :--- | :--- |
-| DD/12/2026 | Khởi tạo GitHub Repository, phân quyền Collaborator, dựng cấu trúc thư mục dự án và viết đặc tả kỹ thuật (`README.md`) | 1.5h | Commit khởi tạo repo, cây thư mục chuẩn & `README.md` | Dùng AI gợi ý cấu trúc thư mục dự án Serverless |
-| DD/12/2026 | Thiết kế schema và khởi tạo bảng DynamoDB `ImageMetadata` (Partition Key: `image_id`, chế độ On-demand) kèm đầy đủ Tags trên tài khoản Lab chính | 2.0h | `docs/evidence/week1/06-dynamodb-table.png` | Tự thực hiện trực tiếp trên AWS Console |
-| DD/12/2026 | Nghiên cứu và đóng gói thư viện Pillow (`manylinux2014_x86_64`) tương thích Python 3.12 runtime cho AWS Lambda Layer | 2.5h | `layer/build_layer.ps1` (hoặc `.sh`), kiểm thử cấu trúc `python/PIL` | Tra cứu tham số lệnh `pip` đa nền tảng qua AI |
-| DD/12/2026 | Xác nhận email đăng ký nhận cảnh báo SNS, chuẩn bị bộ 6 file kiểm thử (hợp lệ, quá dung lượng, giả mạo định dạng) và review chéo kiến trúc | 2.0h | Thư mục `tests/samples/`, cập nhật `docs/worklog-week1.md` | Tự thực hiện |
-| **Tổng cộng** | | **8.0h** | | |
-
----
-
-## 3. Xác nhận hoàn thành Tuần 1
-* [x] Toàn bộ tài nguyên nền tảng (S3, DynamoDB, SQS, SNS) đã được khởi tạo tại Region `us-east-1` (Account `493359774881`).
-* [x] Mọi tài nguyên đều được gắn đủ 2 thẻ `Project` và `Owner`.
-* [x] Toàn bộ ảnh minh chứng hiển thị rõ Account ID, Region và thời gian thực hiện.
-* [x] Cả hai thành viên đã hoàn thành tối thiểu 8 giờ làm việc và tắt phiên Lab (`End Lab`) sau khi thực hành.
