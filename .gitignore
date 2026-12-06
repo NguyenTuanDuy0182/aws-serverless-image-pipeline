@@ -1,0 +1,15 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# AWS Lambda Layer build artifacts
+layer/python/
+*.zip
+
+# AWS & IDE
+.aws-sam/
+.vscode/
+.DS_Store
+Thumbs.db
