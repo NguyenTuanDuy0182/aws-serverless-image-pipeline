@@ -16,7 +16,7 @@
 | Ngày | Công việc thực hiện | Thời gian (giờ) | Minh chứng / Kết quả | Mức độ sử dụng AI |
 | :--- | :--- | :---: | :--- | :--- |
 | 06/12/2026 | Thống nhất thông số chung, kiểm tra quyền `LabRole` và rà soát giới hạn dịch vụ CI/CD trên AWS Learner Lab (ghi nhận chặn `codeconnections:ListConnections` và đề xuất luồng S3 Source thay thế) | 2.0h | `docs/lab-limits.md`, `docs/evidence/week1/01-iam-labrole.png`, `01b-codeconnections-denied.png` | Dùng AI phân tích lỗi `AccessDenied` của CodeConnections và đề xuất giải pháp S3 Source + CodeBuild |
-| 06/12/2026 | Thiết kế kiến trúc tổng thể gồm 4 luồng (Main Processing, Error/DLQ & CloudWatch Alarms, Gallery Web, CI/CD) và vẽ sơ đồ bằng draw.io | 2.5h | `docs/architecture.drawio`, `docs/architecture.png` | Dùng AI hỗ trợ xuất cấu trúc XML draw.io và kiểm tra cơ chế chống lặp vô hạn S3 |
+| 06/12/2026 | Thiết kế kiến trúc tổng thể gồm 4 luồng (Main Processing, Error/DLQ & CloudWatch Alarms, Gallery Web, CI/CD) và vẽ sơ đồ bằng draw.io | 2.5h | `docs/architecture.drawio`, `docs/architecture.drawio.png` | Dùng AI hỗ trợ xuất cấu trúc XML draw.io và kiểm tra cơ chế chống lặp vô hạn S3 |
 | 06/12/2026 | Khởi tạo hạ tầng nền tảng trên AWS Console (`us-east-1`): 2 S3 buckets (`imgproc-input`, `imgproc-output`), SQS DLQ (`imgproc-dlq`), SNS Topic (`imgproc-alerts`), xác nhận email và gắn đầy đủ Tags | 2.0h | `docs/evidence/week1/02-s3-buckets.png`, `03-s3-tags.png`, `04-sqs-dlq.png`, `05-sns-confirmed.png` | Tự thực hiện trực tiếp trên AWS Console |
 | 06/12/2026 | Kiểm tra định dạng minh chứng (Account ID, Region, đồng hồ hệ thống), đồng bộ mã nguồn lên GitHub và hoàn thiện Worklog Tuần 1 | 1.5h | Commit & Push lên GitHub, `docs/worklog-week1.md` | Dùng AI tạo mẫu trình bày Worklog |
 | **Tổng cộng** | | **8.0h** | | |
@@ -33,7 +33,7 @@
 | 06/12/2026 | Thiết kế schema, khởi tạo bảng DynamoDB `ImageMetadata` (Partition Key: `image_id`, chế độ On-demand, gắn đầy đủ Tags), thêm item mẫu kiểm chứng schema và chụp minh chứng | 2.0h | `docs/evidence/week1/06-dynamodb-table.jpg`, `06b-dynamodb-sample-item.jpg` | Tự thực hiện trực tiếp trên AWS Console |
 | 06/12/2026 | Nghiên cứu và viết script build Pillow Lambda Layer bản Linux `manylinux2014_x86_64` tương thích Python 3.12 runtime, kiểm tra các thư viện native `.so` (`_imaging`, `_webp`, ...) và đóng gói `pillow-layer.zip` | 2.5h | `layer/build_layer.ps1`, kiểm chứng cấu trúc `layer/python/PIL/*.so` | Dùng AI tham khảo các cờ `pip install --platform` đa nền tảng cho AWS Lambda |
 | 06/12/2026 | Xác nhận email đăng ký nhận cảnh báo SNS và xây dựng script tạo bộ 6 file kiểm thử (ảnh hợp lệ JPG/PNG/WebP, quá dung lượng > 5 MB, giả mạo MIME, định dạng không hỗ trợ PDF) | 1.0h | `tests/generate_samples.py`, `tests/samples/` | Dùng AI tham khảo script sinh ảnh test nhiễu ngẫu nhiên theo dung lượng |
-| 06/12/2026 | Review chéo sơ đồ kiến trúc `docs/architecture.png` đối chiếu với hạ tầng AWS thực tế đã khởi tạo và hoàn thiện Worklog Tuần 1 | 1.0h | `docs/worklog-week1.md` | Tự thực hiện |
+| 06/12/2026 | Review chéo sơ đồ kiến trúc `docs/architecture.drawio.png` đối chiếu với hạ tầng AWS thực tế đã khởi tạo và hoàn thiện Worklog Tuần 1 | 1.0h | `docs/worklog-week1.md` | Tự thực hiện |
 | **Tổng cộng** | | **8.0h** | | |
 
 ---
