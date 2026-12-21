@@ -1,0 +1,54 @@
+2026-12-13T08:22:41.584Z
+[INFO]	2026-12-13T08:22:41.584Z	b887d1e8-8012-43dd-9dae-4e98e1f3e4aa	PROCESSING_SUCCESS | image_id=valid_small-7983e37f | key=uploads/valid_small.jpg | content_type=image/jpeg | size=230147 | processing_time_ms=693 | thumbnails=
+{
+    "small": "thumbnails/small/valid_small.jpg",
+    "medium": "thumbnails/medium/valid_small.jpg",
+    "large": "thumbnails/large/valid_small.jpg"
+}
+
+
+[INFO] 2026-12-13T08:22:41.584Z b887d1e8-8012-43dd-9dae-4e98e1f3e4aa PROCESSING_SUCCESS | image_id=valid_small-7983e37f | key=uploads/valid_small.jpg | content_type=image/jpeg | size=230147 | processing_time_ms=693 | thumbnails={"small": "thumbnails/small/valid_small.jpg", "medium": "thumbnails/medium/valid_small.jpg", "large": "thumbnails/large/valid_small.jpg"}
+2026/12/13/[$LATEST]3e55d29f0a59420e8a54578b58393f9a
+2026-12-13T08:22:42.681Z
+[INFO]	2026-12-13T08:22:42.681Z	3f70fca3-fbbd-4d74-98a1-d1da4ac0a097	PROCESSING_SUCCESS | image_id=valid_medium-63f0dac6 | key=uploads/valid_medium.png | content_type=image/png | size=1262087 | processing_time_ms=1862 | thumbnails=
+{
+    "small": "thumbnails/small/valid_medium.png",
+    "medium": "thumbnails/medium/valid_medium.png",
+    "large": "thumbnails/large/valid_medium.png"
+}
+
+
+[INFO] 2026-12-13T08:22:42.681Z 3f70fca3-fbbd-4d74-98a1-d1da4ac0a097 PROCESSING_SUCCESS | image_id=valid_medium-63f0dac6 | key=uploads/valid_medium.png | content_type=image/png | size=1262087 | processing_time_ms=1862 | thumbnails={"small": "thumbnails/small/valid_medium.png", "medium": "thumbnails/medium/valid_medium.png", "large": "thumbnails/large/valid_medium.png"}
+2026/12/13/[$LATEST]a5c52433f4a240cc96af3cf0d7d2b65b
+2026-12-13T08:22:42.802Z
+[INFO]	2026-12-13T08:22:42.801Z	8c8d7ef6-cd39-49e9-a8e5-d2fe6db6077f	PROCESSING_SUCCESS | image_id=valid_large-44c3f664 | key=uploads/valid_large.webp | content_type=image/webp | size=1153830 | processing_time_ms=3703 | thumbnails=
+{
+    "small": "thumbnails/small/valid_large.webp",
+    "medium": "thumbnails/medium/valid_large.webp",
+    "large": "thumbnails/large/valid_large.webp"
+}
+
+
+[INFO] 2026-12-13T08:22:42.801Z 8c8d7ef6-cd39-49e9-a8e5-d2fe6db6077f PROCESSING_SUCCESS | image_id=valid_large-44c3f664 | key=uploads/valid_large.webp | content_type=image/webp | size=1153830 | processing_time_ms=3703 | thumbnails={"small": "thumbnails/small/valid_large.webp", "medium": "thumbnails/medium/valid_large.webp", "large": "thumbnails/large/valid_large.webp"}
+2026/12/13/[$LATEST]8bcd473648cf40b58dca1acfa5a17991
+
+2026-12-13T08:21:32.636Z
+[ERROR]	2026-12-13T08:21:32.636Z	63264552-a448-4822-9f10-e21b01fa8912	VALIDATION_REJECTED | image_id=object-d41d8cd9 | key=uploads/ | content_type=unknown | size=0 | reason=S3 key 'uploads/' is a folder marker, not an image file
+
+[ERROR] 2026-12-13T08:21:32.636Z 63264552-a448-4822-9f10-e21b01fa8912 VALIDATION_REJECTED | image_id=object-d41d8cd9 | key=uploads/ | content_type=unknown | size=0 | reason=S3 key 'uploads/' is a folder marker, not an image file
+2026/12/13/[$LATEST]8bcd473648cf40b58dca1acfa5a17991
+2026-12-13T08:29:52.216Z
+[ERROR]	2026-12-13T08:29:52.215Z	eff3c74d-ca04-4539-bc43-9217140fd59f	VALIDATION_REJECTED | image_id=fake_image-20f13ae2 | key=uploads/fake_image.jpg | content_type=image/jpeg | size=45 | reason=Invalid or corrupted image file 'uploads/fake_image.jpg': cannot identify image file <_io.BytesIO object at 0x7f7d73c82480>
+
+[ERROR] 2026-12-13T08:29:52.215Z eff3c74d-ca04-4539-bc43-9217140fd59f VALIDATION_REJECTED | image_id=fake_image-20f13ae2 | key=uploads/fake_image.jpg | content_type=image/jpeg | size=45 | reason=Invalid or corrupted image file 'uploads/fake_image.jpg': cannot identify image file <_io.BytesIO object at 0x7f7d73c82480>
+2026/12/13/[$LATEST]8bcd473648cf40b58dca1acfa5a17991
+2026-12-13T08:29:55.517Z
+[ERROR]	2026-12-13T08:29:55.517Z	83795812-0c28-498f-826f-45d5aa4a61b2	VALIDATION_REJECTED | image_id=unsupported-ee7a1b8e | key=uploads/unsupported.pdf | content_type=application/pdf | size=63 | reason=Unsupported file extension '.pdf' for 'uploads/unsupported.pdf'. Allowed: ['.jpeg', '.jpg', '.png', '.webp']
+
+[ERROR] 2026-12-13T08:29:55.517Z 83795812-0c28-498f-826f-45d5aa4a61b2 VALIDATION_REJECTED | image_id=unsupported-ee7a1b8e | key=uploads/unsupported.pdf | content_type=application/pdf | size=63 | reason=Unsupported file extension '.pdf' for 'uploads/unsupported.pdf'. Allowed: ['.jpeg', '.jpg', '.png', '.webp']
+2026/12/13/[$LATEST]8bcd473648cf40b58dca1acfa5a17991
+2026-12-13T08:29:55.581Z
+[ERROR]	2026-12-13T08:29:55.581Z	cd546f1d-6148-4b05-aff2-a42af485a2b8	VALIDATION_REJECTED | image_id=oversized_6mb-1d8bd347 | key=uploads/oversized_6mb.jpg | content_type=image/jpeg | size=8883554 | reason=File size 8883554 bytes exceeds limit 5242880 bytes for 'uploads/oversized_6mb.jpg'
+
+[ERROR] 2026-12-13T08:29:55.581Z cd546f1d-6148-4b05-affs2-a42af485a2b8 VALIDATION_REJECTED | image_id=oversized_6mb-1d8bd347 | key=uploads/oversized_6mb.jpg | content_type=image/jpeg | size=8883554 | reason=File size 8883554 bytes exceeds limit 5242880 bytes for 'uploads/oversized_6mb.jpg'
+2026/12/13/[$LATEST]3e55d29f0a59420e8a54578b58393f9a
