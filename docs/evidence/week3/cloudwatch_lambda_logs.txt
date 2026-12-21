@@ -1,0 +1,10 @@
+2026-12-21T09:15:45.523Z
+[INFO]	2026-12-21T09:15:45.511Z	e3b42e3d-06a2-5853-9210-4d9ff6ce6e74	DLQ_ALERT_SENT | sqs_message_id=10469ccd-bfd2-4e07-b404-30020be5e9c5 | sns_message_id=9c727b05-84cd-5821-bbeb-18a7744c1e18 | source=on_failure_destination | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=ValueError | dlq_wait_ms=690698 | handle_time_ms=320
+
+[INFO] 2026-12-21T09:15:45.511Z e3b42e3d-06a2-5853-9210-4d9ff6ce6e74 DLQ_ALERT_SENT | sqs_message_id=10469ccd-bfd2-4e07-b404-30020be5e9c5 | sns_message_id=9c727b05-84cd-5821-bbeb-18a7744c1e18 | source=on_failure_destination | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=ValueError | dlq_wait_ms=690698 | handle_time_ms=320
+2026/12/21/[$LATEST]d0b09c11487e4c628384670815e175c7
+2026-12-21T09:15:45.545Z
+[INFO]	2026-12-21T09:15:45.545Z	ca9159f4-346c-536b-b344-3a56c41b4f5d	DLQ_ALERT_SENT | sqs_message_id=86a835b2-bde1-4d24-9879-b936f6492611 | sns_message_id=915de1a4-d9ca-5bd6-8bf0-8206294bee85 | source=legacy_dlq | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=LambdaExecutionError | dlq_wait_ms=690787 | handle_time_ms=279
+
+[INFO] 2026-12-21T09:15:45.545Z ca9159f4-346c-536b-b344-3a56c41b4f5d DLQ_ALERT_SENT | sqs_message_id=86a835b2-bde1-4d24-9879-b936f6492611 | sns_message_id=915de1a4-d9ca-5bd6-8bf0-8206294bee85 | source=legacy_dlq | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=LambdaExecutionError | dlq_wait_ms=690787 | handle_time_ms=279
+2026/12/21/[$LATEST]03c6214ccece483ea5f06b852b0cca8b
