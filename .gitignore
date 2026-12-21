@@ -4,9 +4,10 @@ __pycache__/
 .venv/
 venv/
 
-# AWS Lambda Layer build artifacts
+# AWS Lambda Layer & benchmark generated files
 layer/python/
 *.zip
+tests/benchmark_samples/
 
 # AWS & IDE
 .aws-sam/
