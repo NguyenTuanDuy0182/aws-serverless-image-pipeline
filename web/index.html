@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Serverless Image Processing Gallery — AWS Pipeline</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-hover: #24334b;
+      --border: #26354d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 85% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 10% 0%, rgba(34, 197, 94, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    .status-pill.live .dot {
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2);
+    }
+
+    .status-pill.err .dot {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-strong);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .kpi-card .label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .kpi-card .value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-card .sub {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
+
+    .kpi-card.success .value { color: var(--success); }
+    .kpi-card.danger .value { color: var(--danger); }
+    .kpi-card.accent .value { color: var(--accent); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filters input,
+    .filters select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .filters input {
+      min-width: 230px;
+    }
+
+    .filters input:focus,
+    .filters select:focus {
+      border-color: var(--accent);
+    }
+
+    .banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+    }
+
+    .banner.info {
+      display: block;
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+
+    .banner.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.5);
+    }
+
+    .thumb-box {
+      position: relative;
+      height: 205px;
+      background: #040812;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .card:hover .thumb-box img {
+      transform: scale(1.03);
+    }
+
+    .thumb-rejected {
+      padding: 20px;
+      text-align: center;
+      color: #fca5a5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+
+    .thumb-rejected .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+    }
+
+    .badge-status {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      backdrop-filter: blur(6px);
+    }
+
+    .badge-status.SUCCESS {
+      background: rgba(34, 197, 94, 0.24);
+      border: 1px solid rgba(34, 197, 94, 0.65);
+      color: #86efac;
+    }
+
+    .badge-status.REJECTED {
+      background: rgba(239, 68, 68, 0.24);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .badge-status.FAILED {
+      background: rgba(245, 158, 11, 0.24);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+    }
+
+    .badge-size {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .mime-chip {
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+
+    .error-reason {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      word-break: break-word;
+    }
+
+    .size-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .size-btn {
+      padding: 6px 4px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .size-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Lightbox modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 1000px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.05rem;
+      word-break: break-all;
+    }
+
+    .modal-preview {
+      background: #030712;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 260px;
+      max-height: 58vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .modal-preview img {
+      max-width: 100%;
+      max-height: 54vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .modal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-size-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dim-tag {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .modal-open-link {
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .modal-json {
+      background: #040812;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Serverless Image Processing Gallery</h1>
+        <p>Amazon S3 &bull; AWS Lambda (Pillow Layer) &bull; DynamoDB <code>ImageMetadata</code> &bull; S3 Presigned URLs</p>
+      </div>
+      <div class="header-actions">
+        <div id="connPill" class="status-pill">
+          <span class="dot"></span>
+          <span id="connText">Đang kết nối AWS...</span>
+        </div>
+        <button id="refreshBtn" class="btn-primary">Làm mới</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Tổng bản ghi DynamoDB</div>
+        <div id="kpiTotal" class="value">-</div>
+        <div class="sub">Bảng ImageMetadata (us-east-1)</div>
+      </div>
+      <div class="kpi-card success">
+        <div class="label">Ảnh hợp lệ (SUCCESS)</div>
+        <div id="kpiSuccess" class="value">-</div>
+        <div class="sub">Đã sinh 3 kích thước + watermark</div>
+      </div>
+      <div class="kpi-card danger">
+        <div class="label">File bị chặn (REJECTED)</div>
+        <div id="kpiRejected" class="value">-</div>
+        <div class="sub">Đẩy sang imgproc-dlq &amp; SNS</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="label">Độ trễ xử lý trung bình</div>
+        <div id="kpiAvgMs" class="value">-</div>
+        <div class="sub">Tính trên các ảnh SUCCESS</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs" id="statusTabs">
+        <button class="tab-btn active" data-status="ALL">Tất cả</button>
+        <button class="tab-btn" data-status="SUCCESS">SUCCESS</button>
+        <button class="tab-btn" data-status="REJECTED">REJECTED</button>
+        <button class="tab-btn" data-status="FAILED">FAILED</button>
+      </div>
+      <div class="filters">
+        <input id="searchInput" type="search" placeholder="Tìm tên file hoặc image_id..." />
+        <select id="gridSizeSelect" title="Kích thước thumbnail trên lưới">
+          <option value="small" selected>Lưới: Small (320px)</option>
+          <option value="medium">Lưới: Medium (800px)</option>
+          <option value="large">Lưới: Large (1600px)</option>
+        </select>
+        <select id="limitSelect" title="Số lượng bản ghi hiển thị">
+          <option value="30">30 ảnh</option>
+          <option value="60" selected>60 ảnh</option>
+          <option value="120">120 ảnh</option>
+          <option value="200">200 ảnh</option>
+        </select>
+      </div>
+    </section>
+
+    <div id="banner" class="banner"></div>
+    <main id="galleryGrid" class="gallery-grid"></main>
+
+    <footer>
+      <span>Cloud Computing — Đợt 2, HK1 2026–2027 &bull; Nhóm Serverless: Võ Minh Giàu (24110206) &amp; Nguyễn Tuấn Duy (24110182)</span>
+      <span id="footerBucket">Output Bucket: Private (S3 Presigned URLs)</span>
+    </footer>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Chi tiết ảnh</h2>
+        <button id="modalCloseBtn" class="btn-ghost">Đóng (Esc)</button>
+      </div>
+      <div id="modalPreview" class="modal-preview"></div>
+      <div class="modal-bar">
+        <div class="modal-size-group">
+          <div id="modalSizeButtons" class="modal-size-group"></div>
+          <span id="modalDimTag" class="dim-tag" style="display:none;"></span>
+        </div>
+        <a id="modalOpenLink" class="btn-primary modal-open-link" href="#" target="_blank" rel="noopener noreferrer">Mở ảnh trong tab mới</a>
+      </div>
+      <pre id="modalJson" class="modal-json"></pre>
+    </div>
+  </div>
+
+  <script>
+    // Endpoint Lambda Function URL thật của imgproc-gallery-api (có thể override qua ?api=... khi test stack CFN)
+    const DEFAULT_API_URL = "https://u73ppry6gck27npinb2gdaltqq0xbysk.lambda-url.us-east-1.on.aws/";
+
+    const state = {
+      apiUrl: new URLSearchParams(window.location.search).get("api") || DEFAULT_API_URL,
+      status: "ALL",
+      query: "",
+      gridSize: "small",
+      limit: 60,
+      items: [],
+      modalItem: null,
+      modalSize: "medium",
+    };
+
+    const el = {
+      connPill: document.getElementById("connPill"),
+      connText: document.getElementById("connText"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      kpiTotal: document.getElementById("kpiTotal"),
+      kpiSuccess: document.getElementById("kpiSuccess"),
+      kpiRejected: document.getElementById("kpiRejected"),
+      kpiAvgMs: document.getElementById("kpiAvgMs"),
+      statusTabs: document.getElementById("statusTabs"),
+      searchInput: document.getElementById("searchInput"),
+      gridSizeSelect: document.getElementById("gridSizeSelect"),
+      limitSelect: document.getElementById("limitSelect"),
+      banner: document.getElementById("banner"),
+      galleryGrid: document.getElementById("galleryGrid"),
+      footerBucket: document.getElementById("footerBucket"),
+      modalBackdrop: document.getElementById("modalBackdrop"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalCloseBtn: document.getElementById("modalCloseBtn"),
+      modalPreview: document.getElementById("modalPreview"),
+      modalSizeButtons: document.getElementById("modalSizeButtons"),
+      modalDimTag: document.getElementById("modalDimTag"),
+      modalOpenLink: document.getElementById("modalOpenLink"),
+      modalJson: document.getElementById("modalJson"),
+    };
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 B";
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function shortMime(mime) {
+      const m = String(mime || "unknown").toLowerCase();
+      if (m.includes("jpeg") || m.includes("jpg")) return "JPEG";
+      if (m.includes("png")) return "PNG";
+      if (m.includes("webp")) return "WEBP";
+      if (m.includes("pdf")) return "PDF";
+      return m.toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setBanner(type, message) {
+      el.banner.className = "banner" + (type ? " " + type : "");
+      el.banner.textContent = message || "";
+    }
+
+    function setConn(mode, text) {
+      el.connPill.className = "status-pill" + (mode ? " " + mode : "");
+      el.connText.textContent = text;
+    }
+
+    async function loadGallery() {
+      el.refreshBtn.disabled = true;
+      el.refreshBtn.textContent = "Đang tải...";
+      setConn("", "Đang đồng bộ DynamoDB...");
+
+      try {
+        const endpoint = new URL(state.apiUrl);
+        endpoint.searchParams.set("status", state.status);
+        endpoint.searchParams.set("limit", String(state.limit));
+        if (state.query) endpoint.searchParams.set("q", state.query);
+
+        const resp = await fetch(endpoint.toString(), { method: "GET" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+        const data = await resp.json();
+
+        const s = data.summary || {};
+        el.kpiTotal.textContent = s.total ?? 0;
+        el.kpiSuccess.textContent = s.success ?? 0;
+        el.kpiRejected.textContent = s.rejected ?? 0;
+        el.kpiAvgMs.textContent = (s.avg_processing_time_ms ?? 0) + " ms";
+
+        if (data.bucket) {
+          el.footerBucket.textContent = `Output Bucket: ${data.bucket} (Private • Presigned TTL ${data.presigned_ttl_sec || 3600}s)`;
+        }
+
+        state.items = data.items || [];
+        setBanner("", "");
+        setConn("live", `Đã kết nối • ${data.returned_count ?? state.items.length}/${data.matched_count ?? state.items.length} mục`);
+        renderGrid();
+      } catch (err) {
+        setConn("err", "Lỗi kết nối API");
+        setBanner("error", "Không gọi được Gallery API: " + err.message + " (kiểm tra CORS hoặc phiên AWS Learner Lab).");
+        el.galleryGrid.innerHTML = '<div class="empty-state">Không thể tải dữ liệu từ AWS Lambda.</div>';
+      } finally {
+        el.refreshBtn.disabled = false;
+        el.refreshBtn.textContent = "Làm mới";
+      }
+    }
+
+    function renderGrid() {
+      if (!state.items.length) {
+        el.galleryGrid.innerHTML = '<div class="empty-state">Không có bản ghi nào khớp với bộ lọc hiện tại.</div>';
+        return;
+      }
+
+      el.galleryGrid.innerHTML = state.items.map((item, idx) => {
+        const status = escapeHtml(item.status || "UNKNOWN");
+        const urls = item.thumbnail_urls || {};
+        const activeUrl = urls[state.gridSize] || urls.small || urls.medium || urls.large || "";
+        const filename = escapeHtml((item.original_key || item.image_id || "").split("/").pop() || item.original_key);
+        const createdAt = escapeHtml((item.created_at || "").replace("T", " ").replace("Z", " UTC"));
+
+        const mediaHtml = activeUrl
+          ? `<img src="${escapeHtml(activeUrl)}" alt="${filename}" loading="lazy" />
+             <span class="badge-size">${escapeHtml(state.gridSize)}</span>`
+          : `<div class="thumb-rejected">
+               <div class="icon">!</div>
+               <strong>Đã chặn — Không tạo thumbnail</strong>
+               <span>${status}</span>
+             </div>`;
+
+        const errorHtml = item.error_message
+          ? `<div class="error-reason">${escapeHtml(item.error_message)}</div>`
+          : "";
+
+        const sizeBtns = activeUrl
+          ? `<div class="size-actions">
+               <button class="size-btn" data-idx="${idx}" data-size="small">Small 320</button>
+               <button class="size-btn" data-idx="${idx}" data-size="medium">Medium 800</button>
+               <button class="size-btn" data-idx="${idx}" data-size="large">Large 1600</button>
+             </div>`
+          : "";
+
+        return `
+          <article class="card">
+            <div class="thumb-box" data-idx="${idx}">
+              ${mediaHtml}
+              <span class="badge-status ${status}">${status}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title" title="${escapeHtml(item.original_key || "")}">${filename}</div>
+              <div class="meta-row">
+                <span class="mime-chip">${escapeHtml(shortMime(item.content_type))}</span>
+                <span>${formatBytes(item.file_size_bytes)}</span>
+                <span>${item.processing_time_ms ?? 0} ms</span>
+              </div>
+              <div class="meta-row">
+                <span>${escapeHtml(item.image_id)}</span>
+                <span>${createdAt}</span>
+              </div>
+              ${errorHtml}
+              ${sizeBtns}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openModal(item, preferredSize) {
+      state.modalItem = item;
+      const urls = item.thumbnail_urls || {};
+      state.modalSize = urls[preferredSize]
+        ? preferredSize
+        : (urls.medium ? "medium" : (urls.small ? "small" : "large"));
+      renderModal();
+      el.modalBackdrop.classList.add("open");
+    }
+
+    function renderModal() {
+      const item = state.modalItem;
+      if (!item) return;
+      const urls = item.thumbnail_urls || {};
+      const activeUrl = urls[state.modalSize] || "";
+
+      el.modalTitle.textContent = `${item.original_key || item.image_id} — ${item.status}`;
+      el.modalDimTag.style.display = "none";
+
+      if (activeUrl) {
+        el.modalPreview.innerHTML = `<img id="modalImg" src="${escapeHtml(activeUrl)}" alt="${escapeHtml(item.image_id)}" />`;
+        const imgEl = document.getElementById("modalImg");
+        imgEl.addEventListener("load", () => {
+          el.modalDimTag.textContent = `${imgEl.naturalWidth} × ${imgEl.naturalHeight} px`;
+          el.modalDimTag.style.display = "inline-block";
+        });
+        el.modalOpenLink.href = activeUrl;
+        el.modalOpenLink.style.display = "inline-block";
+      } else {
+        el.modalPreview.innerHTML = `<div class="thumb-rejected"><strong>Không có thumbnail cho trạng thái ${escapeHtml(item.status)}</strong></div>`;
+        el.modalOpenLink.style.display = "none";
+      }
+
+      const labels = { small: "Small (320px)", medium: "Medium (800px)", large: "Large (1600px)" };
+      el.modalSizeButtons.innerHTML = ["small", "medium", "large"].map((sz) => {
+        if (!urls[sz]) return "";
+        const cls = sz === state.modalSize ? "btn-primary" : "btn-ghost";
+        return `<button class="${cls}" data-modal-size="${sz}">${labels[sz]}</button>`;
+      }).join("");
+
+      const cleanMeta = { ...item };
+      delete cleanMeta.thumbnail_urls;
+      el.modalJson.textContent = JSON.stringify(cleanMeta, null, 2);
+    }
+
+    function closeModal() {
+      el.modalBackdrop.classList.remove("open");
+      state.modalItem = null;
+    }
+
+    el.refreshBtn.addEventListener("click", loadGallery);
+
+    el.statusTabs.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".tab-btn");
+      if (!btn) return;
+      el.statusTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.status = btn.dataset.status;
+      loadGallery();
+    });
+
+    let searchTimer = null;
+    el.searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.query = el.searchInput.value.trim();
+        loadGallery();
+      }, 300);
+    });
+
+    el.gridSizeSelect.addEventListener("change", () => {
+      state.gridSize = el.gridSizeSelect.value;
+      renderGrid();
+    });
+
+    el.limitSelect.addEventListener("change", () => {
+      state.limit = Number(el.limitSelect.value) || 60;
+      loadGallery();
+    });
+
+    el.galleryGrid.addEventListener("click", (ev) => {
+      const sizeBtn = ev.target.closest(".size-btn");
+      if (sizeBtn) {
+        const item = state.items[Number(sizeBtn.dataset.idx)];
+        if (item) openModal(item, sizeBtn.dataset.size);
+        return;
+      }
+      const box = ev.target.closest(".thumb-box");
+      if (box) {
+        const item = state.items[Number(box.dataset.idx)];
+        if (item) openModal(item, state.gridSize);
+      }
+    });
+
+    el.modalSizeButtons.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-modal-size]");
+      if (!btn) return;
+      state.modalSize = btn.dataset.modalSize;
+      renderModal();
+    });
+
+    el.modalCloseBtn.addEventListener("click", closeModal);
+    el.modalBackdrop.addEventListener("click", (ev) => {
+      if (ev.target === el.modalBackdrop) closeModal();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") closeModal();
+    });
+
+    loadGallery();
+  </script>
+</body>
+</html>
