@@ -361,6 +361,15 @@ Resources:
       Principal: "*"
       FunctionUrlAuthType: NONE
 
+  GalleryApiInvokeFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Condition: CreateGalleryUrl
+    Properties:
+      FunctionName: !Ref GalleryApiFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
   # =========================================================================
   # 4. CloudWatch Alarms (notBreaching + SNS Alerts)
   # =========================================================================
