@@ -1,0 +1,70 @@
+Run python -m pip install --upgrade pip boto3
+  python -m pip install --upgrade pip boto3
+  python tests/smoke_test_aws.py --stack-name "$STACK_NAME" --region "$AWS_REGION" --timeout 120 --cleanup
+  shell: /usr/bin/bash -e {0}
+  env:
+    AWS_REGION: us-east-1
+    STACK_NAME: imgproc-serverless-stack
+    STACK_PREFIX: imgproc-cfn
+    ACCOUNT_SUFFIX: 24110206
+    PILLOW_LAYER_ARN: arn:aws:lambda:us-east-1:493359774881:layer:pillow-py312-layer:1
+    LAB_ROLE_ARN: arn:aws:iam::493359774881:role/LabRole
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: ***
+    AWS_SECRET_ACCESS_KEY: ***
+    AWS_SESSION_TOKEN: ***
+    pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+    PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+    Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (26.3.1)
+Collecting boto3
+  Downloading boto3-1.45.9-py3-none-any.whl.metadata (7.6 kB)
+Collecting botocore<1.46.0,>=1.45.9 (from boto3)
+  Downloading botocore-1.45.9-py3-none-any.whl.metadata (5.6 kB)
+Collecting jmespath<2.0.0,>=0.7.1 (from boto3)
+  Downloading jmespath-1.1.0-py3-none-any.whl.metadata (7.6 kB)
+Collecting s3transfer<0.20.0,>=0.19.0 (from boto3)
+  Downloading s3transfer-0.19.5-py3-none-any.whl.metadata (1.8 kB)
+Collecting python-dateutil<5,>=2.1 (from botocore<1.46.0,>=1.45.9->boto3)
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+Collecting urllib3!=2.2.0,<3,>=1.25.4 (from botocore<1.46.0,>=1.45.9->boto3)
+  Downloading urllib3-2.8.1-py3-none-any.whl.metadata (6.9 kB)
+Collecting tzdata (from python-dateutil<5,>=2.1->botocore<1.46.0,>=1.45.9->boto3)
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+Downloading boto3-1.45.9-py3-none-any.whl (140 kB)
+Downloading botocore-1.45.9-py3-none-any.whl (17.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.7/17.7 MB 83.9 MB/s  0:00:00
+Downloading jmespath-1.1.0-py3-none-any.whl (20 kB)
+Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+Downloading s3transfer-0.19.5-py3-none-any.whl (97 kB)
+Downloading urllib3-2.8.1-py3-none-any.whl (137 kB)
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+Installing collected packages: urllib3, tzdata, jmespath, python-dateutil, botocore, s3transfer, boto3
+
+Successfully installed boto3-1.45.9 botocore-1.45.9 jmespath-1.1.0 python-dateutil-4.0.0 s3transfer-0.19.5 tzdata-2026.6 urllib3-2.8.1
+=== AWS SMOKE TEST (20261229T085935Z) ===
+Input Bucket : imgproc-cfn-input-24110206
+Output Bucket: imgproc-cfn-output-24110206
+DynamoDB     : imgproc-cfn-ImageMetadata
+Gallery API  : https://cap7xj7jlo345aa5fhpcs6t3ei0pljco.lambda-url.us-east-1.on.aws/
+[UPLOAD] s3://imgproc-cfn-input-24110206/uploads/ci_smoke_20261229T085935Z/valid_small.jpg (230147 bytes, image/jpeg) -> expected image_id=valid_small-7983e37f
+[UPLOAD] s3://imgproc-cfn-input-24110206/uploads/ci_smoke_20261229T085935Z/fake_image.jpg (45 bytes, image/jpeg) -> expected image_id=fake_image-20f13ae2
+
+[CHECK 1] Valid image -> DynamoDB SUCCESS & 3 S3 thumbnails
+  [OK] DynamoDB item: status=SUCCESS, processing_time_ms=260
+  [OK] s3://imgproc-cfn-output-24110206/thumbnails/small/valid_small.jpg (46627 bytes)
+  [OK] s3://imgproc-cfn-output-24110206/thumbnails/medium/valid_small.jpg (213914 bytes)
+  [OK] s3://imgproc-cfn-output-24110206/thumbnails/large/valid_small.jpg (213914 bytes)
+
+[CHECK 2] Invalid image (fake_image.jpg) -> DynamoDB REJECTED
+  [OK] DynamoDB item: status=REJECTED, error_message=Invalid or corrupted image file 'uploads/ci_smoke_20261229T085935Z/fake_image.jpg': cannot identify image file <_io.BytesIO object at 0x7f20334f76a0>
+
+[CHECK 3] Gallery API endpoint
+  [OK] Gallery API HTTP 200 -> found 'valid_small-7983e37f' (total=2)
+
+[CLEANUP] Deleted temporary smoke-test input objects.
+
+=== SMOKE TEST PASSED (ALL CHECKS OK) ===

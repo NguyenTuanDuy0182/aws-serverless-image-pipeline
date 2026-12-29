@@ -1,0 +1,32 @@
+2026-12-29T07:00:52.360Z
+INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:9d15a516fef11563a8c452bd8d3fe5a5a120b73013e74783e925235557467534
+
+INIT_START Runtime Version: python:3.12.mainlinev2.v86 Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:9d15a516fef11563a8c452bd8d3fe5a5a120b73013e74783e925235557467534
+2026-12-29T07:00:52.698Z
+[INFO]	2026-12-29T07:00:52.698Z		Found credentials in environment variables.
+
+[INFO] 2026-12-29T07:00:52.698Z Found credentials in environment variables.
+2026-12-29T07:00:52.834Z
+START RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704 Version: $LATEST
+
+START RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704 Version: $LATEST
+2026-12-29T07:00:52.835Z
+[INFO]	2026-12-29T07:00:52.834Z	3b261e89-86ee-5326-8539-7d24da0a0704	DLQ_BATCH_RECEIVED | count=1
+
+[INFO] 2026-12-29T07:00:52.834Z 3b261e89-86ee-5326-8539-7d24da0a0704 DLQ_BATCH_RECEIVED | count=1
+2026-12-29T07:00:53.139Z
+[INFO]	2026-12-29T07:00:53.139Z	3b261e89-86ee-5326-8539-7d24da0a0704	DLQ_ALERT_SENT | sqs_message_id=7b35035e-db5f-466e-8bf3-32c594cceb98 | sns_message_id=ed6c4710-f0df-5760-8a54-24bdac3a2263 | source=on_failure_destination | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=ValueError | dlq_wait_ms=993950 | handle_time_ms=303
+
+[INFO] 2026-12-29T07:00:53.139Z 3b261e89-86ee-5326-8539-7d24da0a0704 DLQ_ALERT_SENT | sqs_message_id=7b35035e-db5f-466e-8bf3-32c594cceb98 | sns_message_id=ed6c4710-f0df-5760-8a54-24bdac3a2263 | source=on_failure_destination | bucket=imgproc-input-24110206 | key=uploads/fake_image.jpg | error_type=ValueError | dlq_wait_ms=993950 | handle_time_ms=303
+2026-12-29T07:00:53.139Z
+[INFO]	2026-12-29T07:00:53.139Z	3b261e89-86ee-5326-8539-7d24da0a0704	DLQ_BATCH_SUMMARY | total=1 | succeeded=1 | failed=0 | avg_dlq_wait_ms=993950
+
+[INFO] 2026-12-29T07:00:53.139Z 3b261e89-86ee-5326-8539-7d24da0a0704 DLQ_BATCH_SUMMARY | total=1 | succeeded=1 | failed=0 | avg_dlq_wait_ms=993950
+2026-12-29T07:00:53.142Z
+END RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704
+
+END RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704
+2026-12-29T07:00:53.142Z
+REPORT RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704	Duration: 308.04 ms	Billed Duration: 778 ms	Memory Size: 128 MB	Max Memory Used: 87 MB	Init Duration: 469.23 ms	
+
+REPORT RequestId: 3b261e89-86ee-5326-8539-7d24da0a0704 Duration: 308.04 ms Billed Duration: 778 ms Memory Size: 128 MB Max Memory Used: 87 MB Init Duration: 469.23 ms
