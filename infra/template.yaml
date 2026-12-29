@@ -1,0 +1,455 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Automatic Image Processing Serverless Pipeline (S3 Input/Output, Lambda Processor + Pillow Layer,
+  DynamoDB ImageMetadata, SQS DLQ, Lambda DLQ Handler, SNS Alerts, Gallery API, CloudWatch Alarms).
+  Designed for AWS Academy Learner Lab using existing LabRole (no IAM Role creation).
+
+Parameters:
+  StackPrefix:
+    Type: String
+    Default: imgproc-cfn
+    Description: Prefix for all resources so the CloudFormation stack can run alongside manual resources without name collisions.
+
+  AccountSuffix:
+    Type: String
+    Default: "24110206"
+    Description: Unique suffix appended to S3 bucket names.
+
+  ProjectTag:
+    Type: String
+    Default: ServerlessImagePipeline
+    Description: Standard Project tag value.
+
+  OwnerTag:
+    Type: String
+    Default: 24110206-24110182
+    Description: Standard Owner tag value.
+
+  LabRoleName:
+    Type: String
+    Default: LabRole
+    Description: Existing IAM role name in AWS Academy Learner Lab (never creates new IAM roles).
+
+  CodeBucketName:
+    Type: String
+    Description: Existing S3 bucket (with versioning enabled) containing zipped Lambda deployment packages.
+
+  ProcessorCodeKey:
+    Type: String
+    Default: artifacts/processor.zip
+    Description: S3 key for lambda/processor deployment zip.
+
+  DlqHandlerCodeKey:
+    Type: String
+    Default: artifacts/dlq_notifier.zip
+    Description: S3 key for lambda/dlq_notifier deployment zip.
+
+  GalleryApiCodeKey:
+    Type: String
+    Default: artifacts/gallery_api.zip
+    Description: S3 key for lambda/gallery_api deployment zip.
+
+  PillowLayerArn:
+    Type: String
+    Default: arn:aws:lambda:us-east-1:493359774881:layer:pillow-py312-layer:1
+    Description: Existing Pillow Lambda Layer ARN compatible with Python 3.12 x86_64.
+
+  ProcessorMemoryMB:
+    Type: Number
+    Default: 1024
+    AllowedValues:
+      - 256
+      - 512
+      - 1024
+      - 1536
+    Description: Memory allocation (MB) for image processor Lambda (1024 MB recommended from Week 3 benchmark).
+
+  MaxImageSizeBytes:
+    Type: Number
+    Default: 5242880
+    Description: Maximum allowed input image size in bytes (5 MB).
+
+  WatermarkText:
+    Type: String
+    Default: ServerlessPipeline
+    Description: Translucent watermark text rendered on generated thumbnails.
+
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional email address to subscribe to the SNS alert topic.
+
+  EnableGalleryFunctionUrl:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Whether to create a public Lambda Function URL for the Gallery API.
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  CreateGalleryUrl: !Equals [!Ref EnableGalleryFunctionUrl, "true"]
+
+Resources:
+  # =========================================================================
+  # 1. Storage & Database (S3 Output, DynamoDB ImageMetadata, SQS DLQ, SNS)
+  # =========================================================================
+  OutputBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackPrefix}-output-${AccountSuffix}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  ImageMetadataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackPrefix}-ImageMetadata"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: image_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: image_id
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${StackPrefix}-dlq"
+      VisibilityTimeout: 60
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${StackPrefix}-alerts"
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  AlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # =========================================================================
+  # 2. CloudWatch Log Groups (14-day retention)
+  # =========================================================================
+  ProcessorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${StackPrefix}-processor"
+      RetentionInDays: 14
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  DlqHandlerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${StackPrefix}-dlq-handler"
+      RetentionInDays: 14
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  GalleryApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${StackPrefix}-gallery-api"
+      RetentionInDays: 14
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # =========================================================================
+  # 3. Lambda Functions (all reusing existing LabRole)
+  # =========================================================================
+  ProcessorFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ProcessorLogGroup
+    Properties:
+      FunctionName: !Sub "${StackPrefix}-processor"
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      Handler: handler.lambda_handler
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LabRoleName}"
+      MemorySize: !Ref ProcessorMemoryMB
+      Timeout: 30
+      Layers:
+        - !Ref PillowLayerArn
+      Code:
+        S3Bucket: !Ref CodeBucketName
+        S3Key: !Ref ProcessorCodeKey
+      Environment:
+        Variables:
+          OUTPUT_BUCKET: !Ref OutputBucket
+          DYNAMODB_TABLE: !Ref ImageMetadataTable
+          MAX_SIZE_BYTES: !Sub "${MaxImageSizeBytes}"
+          WATERMARK_TEXT: !Ref WatermarkText
+          SNS_TOPIC_ARN: !Ref AlertTopic
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # Single OnFailure destination to SQS DLQ (no duplicate Legacy DLQ)
+  ProcessorAsyncInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref ProcessorFunction
+      Qualifier: $LATEST
+      MaximumEventAgeInSeconds: 21600
+      MaximumRetryAttempts: 0
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt DeadLetterQueue.Arn
+
+  # Grant S3 invoke permission before creating InputBucket notification (avoids circular dependency)
+  ProcessorS3InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt ProcessorFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:s3:::${StackPrefix}-input-${AccountSuffix}"
+
+  # Input S3 Bucket (only bucket with ObjectCreated trigger -> prevents S3->S3->Lambda infinite loop)
+  InputBucket:
+    Type: AWS::S3::Bucket
+    DependsOn: ProcessorS3InvokePermission
+    Properties:
+      BucketName: !Sub "${StackPrefix}-input-${AccountSuffix}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+            Function: !GetAtt ProcessorFunction.Arn
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  DlqHandlerFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: DlqHandlerLogGroup
+    Properties:
+      FunctionName: !Sub "${StackPrefix}-dlq-handler"
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      Handler: handler.lambda_handler
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LabRoleName}"
+      MemorySize: 128
+      Timeout: 15
+      Code:
+        S3Bucket: !Ref CodeBucketName
+        S3Key: !Ref DlqHandlerCodeKey
+      Environment:
+        Variables:
+          SNS_TOPIC_ARN: !Ref AlertTopic
+          ALERT_SUBJECT_PREFIX: "[ImgProc DLQ Alert]"
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  DlqEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt DeadLetterQueue.Arn
+      FunctionName: !Ref DlqHandlerFunction
+      BatchSize: 5
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+      Enabled: true
+
+  GalleryApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: GalleryApiLogGroup
+    Properties:
+      FunctionName: !Sub "${StackPrefix}-gallery-api"
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      Handler: handler.lambda_handler
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LabRoleName}"
+      MemorySize: 128
+      Timeout: 15
+      Code:
+        S3Bucket: !Ref CodeBucketName
+        S3Key: !Ref GalleryApiCodeKey
+      Environment:
+        Variables:
+          OUTPUT_BUCKET: !Ref OutputBucket
+          DYNAMODB_TABLE: !Ref ImageMetadataTable
+          PRESIGNED_URL_TTL: "3600"
+          ENABLE_APP_CORS: "true"
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  GalleryApiUrl:
+    Type: AWS::Lambda::Url
+    Condition: CreateGalleryUrl
+    Properties:
+      TargetFunctionArn: !GetAtt GalleryApiFunction.Arn
+      AuthType: NONE
+
+  GalleryApiUrlPermission:
+    Type: AWS::Lambda::Permission
+    Condition: CreateGalleryUrl
+    Properties:
+      FunctionName: !Ref GalleryApiFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  # =========================================================================
+  # 4. CloudWatch Alarms (notBreaching + SNS Alerts)
+  # =========================================================================
+  ProcessorErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${StackPrefix}-lambda-errors-alarm"
+      AlarmDescription: Alert when imgproc-processor reports any Lambda execution error.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ProcessorFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: true
+      AlarmActions:
+        - !Ref AlertTopic
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  DlqMessagesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${StackPrefix}-dlq-messages-alarm"
+      AlarmDescription: Alert when any failed S3 event arrives in the SQS dead-letter queue within 1 minute.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeadLetterQueue.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      ActionsEnabled: true
+      AlarmActions:
+        - !Ref AlertTopic
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+Outputs:
+  InputBucketName:
+    Description: Input S3 bucket name (upload images under uploads/ prefix)
+    Value: !Ref InputBucket
+
+  OutputBucketName:
+    Description: Output S3 bucket name (watermarked thumbnails)
+    Value: !Ref OutputBucket
+
+  DynamoDBTableName:
+    Description: DynamoDB ImageMetadata table name
+    Value: !Ref ImageMetadataTable
+
+  DeadLetterQueueUrl:
+    Description: SQS Dead-Letter Queue URL
+    Value: !Ref DeadLetterQueue
+
+  AlertTopicArn:
+    Description: SNS Alert Topic ARN
+    Value: !Ref AlertTopic
+
+  ProcessorFunctionName:
+    Description: Image processor Lambda function name
+    Value: !Ref ProcessorFunction
+
+  DlqHandlerFunctionName:
+    Description: DLQ notifier Lambda function name
+    Value: !Ref DlqHandlerFunction
+
+  GalleryApiFunctionName:
+    Description: Gallery API Lambda function name
+    Value: !Ref GalleryApiFunction
+
+  GalleryApiEndpoint:
+    Condition: CreateGalleryUrl
+    Description: Public Lambda Function URL for the Gallery Web frontend
+    Value: !GetAtt GalleryApiUrl.FunctionUrl
