@@ -1,0 +1,201 @@
+name: CI/CD Serverless Image Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      run_smoke_test:
+        description: "Run automated upload smoke test after deploy"
+        required: false
+        default: "true"
+
+env:
+  AWS_REGION: us-east-1
+  STACK_NAME: imgproc-serverless-stack
+  STACK_PREFIX: imgproc-cfn
+  ACCOUNT_SUFFIX: "24110206"
+  PILLOW_LAYER_ARN: arn:aws:lambda:us-east-1:493359774881:layer:pillow-py312-layer:1
+  LAB_ROLE_ARN: arn:aws:iam::493359774881:role/LabRole
+
+jobs:
+  test-and-package:
+    name: Unit Tests & Package Lambda Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip Pillow pyyaml
+
+      - name: Run unit tests (processor, dlq_notifier, gallery_api, CloudFormation rules)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Package 3 Lambda deployment zips
+        run: |
+          mkdir -p dist/artifacts
+          (cd lambda/processor && zip -r ../../dist/artifacts/processor.zip *.py)
+          (cd lambda/dlq_notifier && zip -r ../../dist/artifacts/dlq_notifier.zip *.py)
+          (cd lambda/gallery_api && zip -r ../../dist/artifacts/gallery_api.zip *.py)
+          ls -lh dist/artifacts/
+
+      - name: Upload build artifacts to GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambda-artifacts-${{ github.sha }}
+          path: dist/artifacts/*.zip
+          retention-days: 7
+
+  deploy-and-smoke-test:
+    name: Push S3 Artifacts, Trigger CodePipeline/CFN & Smoke Test
+    needs: test-and-package
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download packaged Lambda zips
+        uses: actions/download-artifact@v4
+        with:
+          name: lambda-artifacts-${{ github.sha }}
+          path: dist/artifacts
+
+      - name: Check AWS Learner Lab credentials availability
+        id: check_creds
+        env:
+          KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          ARTIFACTS_BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+        run: |
+          if [ -n "$KEY_ID" ] && [ -n "$ARTIFACTS_BUCKET" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping AWS deploy: set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, and ARTIFACTS_BUCKET in GitHub Secrets."
+          fi
+
+      - name: Configure AWS credentials (Learner Lab temporary session)
+        if: steps.check_creds.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Validate CloudFormation template against AWS API
+        if: steps.check_creds.outputs.ready == 'true'
+        run: aws cloudformation validate-template --template-body file://infra/template.yaml --region "$AWS_REGION"
+
+      - name: Upload versioned Lambda zips & CodePipeline source bundle to S3
+        if: steps.check_creds.outputs.ready == 'true'
+        env:
+          ARTIFACTS_BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          # Đẩy bản theo commit SHA để CloudFormation luôn nhận diện thay đổi mã nguồn Lambda
+          aws s3 cp dist/artifacts/processor.zip "s3://${ARTIFACTS_BUCKET}/artifacts/${SHORT_SHA}/processor.zip"
+          aws s3 cp dist/artifacts/dlq_notifier.zip "s3://${ARTIFACTS_BUCKET}/artifacts/${SHORT_SHA}/dlq_notifier.zip"
+          aws s3 cp dist/artifacts/gallery_api.zip "s3://${ARTIFACTS_BUCKET}/artifacts/${SHORT_SHA}/gallery_api.zip"
+
+          # Đồng bộ bản mới nhất tại prefix artifacts/
+          aws s3 cp dist/artifacts/processor.zip "s3://${ARTIFACTS_BUCKET}/artifacts/processor.zip"
+          aws s3 cp dist/artifacts/dlq_notifier.zip "s3://${ARTIFACTS_BUCKET}/artifacts/dlq_notifier.zip"
+          aws s3 cp dist/artifacts/gallery_api.zip "s3://${ARTIFACTS_BUCKET}/artifacts/gallery_api.zip"
+
+          # Tạo gói nguồn pipeline-source.zip gồm infra/template.yaml + infra/params.json cho AWS CodePipeline
+          mkdir -p dist/bundle/infra
+          cp infra/template.yaml dist/bundle/infra/template.yaml
+          cat <<EOF > dist/bundle/infra/params.json
+          {
+            "Parameters": {
+              "StackPrefix": "${STACK_PREFIX}",
+              "AccountSuffix": "${ACCOUNT_SUFFIX}",
+              "CodeBucketName": "${ARTIFACTS_BUCKET}",
+              "ProcessorCodeKey": "artifacts/${SHORT_SHA}/processor.zip",
+              "DlqHandlerCodeKey": "artifacts/${SHORT_SHA}/dlq_notifier.zip",
+              "GalleryApiCodeKey": "artifacts/${SHORT_SHA}/gallery_api.zip",
+              "PillowLayerArn": "${PILLOW_LAYER_ARN}",
+              "ProcessorMemoryMB": "1024",
+              "AlertEmail": "${ALERT_EMAIL}"
+            }
+          }
+          EOF
+          (cd dist/bundle && zip -r ../pipeline-source.zip infra/)
+          aws s3 cp dist/pipeline-source.zip "s3://${ARTIFACTS_BUCKET}/pipeline/pipeline-source.zip"
+
+      - name: Deploy CloudFormation stack (or wait for CodePipeline)
+        if: steps.check_creds.outputs.ready == 'true'
+        env:
+          ARTIFACTS_BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          CODEPIPELINE_NAME: ${{ secrets.CODEPIPELINE_NAME }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [ -n "$CODEPIPELINE_NAME" ]; then
+            echo "CodePipeline '${CODEPIPELINE_NAME}' triggered via S3 Versioning; waiting for execution..."
+            sleep 10
+            EXEC_ID=$(aws codepipeline list-pipeline-executions \
+              --pipeline-name "$CODEPIPELINE_NAME" \
+              --max-items 1 \
+              --query "pipelineExecutionSummaries[0].pipelineExecutionId" \
+              --output text)
+            echo "Tracking CodePipeline execution: ${EXEC_ID}"
+            for i in $(seq 1 40); do
+              STATUS=$(aws codepipeline get-pipeline-execution \
+                --pipeline-name "$CODEPIPELINE_NAME" \
+                --pipeline-execution-id "$EXEC_ID" \
+                --query "pipelineExecution.status" \
+                --output text)
+              echo "Attempt ${i}: CodePipeline status = ${STATUS}"
+              if [ "$STATUS" = "Succeeded" ]; then
+                exit 0
+              elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Stopped" ] || [ "$STATUS" = "Cancelled" ]; then
+                exit 1
+              fi
+              sleep 15
+            done
+            echo "Timed out waiting for CodePipeline."
+            exit 1
+          else
+            echo "Deploying CloudFormation stack '${STACK_NAME}' directly with LabRole..."
+            aws cloudformation deploy \
+              --template-file infra/template.yaml \
+              --stack-name "$STACK_NAME" \
+              --role-arn "$LAB_ROLE_ARN" \
+              --region "$AWS_REGION" \
+              --no-fail-on-empty-changeset \
+              --parameter-overrides \
+                StackPrefix="$STACK_PREFIX" \
+                AccountSuffix="$ACCOUNT_SUFFIX" \
+                CodeBucketName="$ARTIFACTS_BUCKET" \
+                ProcessorCodeKey="artifacts/${SHORT_SHA}/processor.zip" \
+                DlqHandlerCodeKey="artifacts/${SHORT_SHA}/dlq_notifier.zip" \
+                GalleryApiCodeKey="artifacts/${SHORT_SHA}/gallery_api.zip" \
+                PillowLayerArn="$PILLOW_LAYER_ARN" \
+                ProcessorMemoryMB=1024 \
+                AlertEmail="$ALERT_EMAIL"
+          fi
+
+      - name: Set up Python 3.12 for smoke test
+        if: steps.check_creds.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.run_smoke_test == 'true')
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run automated upload smoke test on AWS
+        if: steps.check_creds.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.run_smoke_test == 'true')
+        run: |
+          python -m pip install --upgrade pip boto3
+          python tests/smoke_test_aws.py --stack-name "$STACK_NAME" --region "$AWS_REGION" --timeout 120 --cleanup
