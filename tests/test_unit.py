@@ -285,6 +285,39 @@ class TestGalleryApiLambda(unittest.TestCase):
     def test_options_preflight(self):
         resp = gallery_handler.lambda_handler({"requestContext": {"http": {"method": "OPTIONS"}}}, None)
         self.assertEqual(resp["statusCode"], 204)
+        self.assertIn("POST", resp["headers"]["Access-Control-Allow-Methods"])
+
+    def test_post_direct_upload_and_presign(self):
+        import base64
+        sample_bytes = (SAMPLES_DIR / "valid_small.jpg").read_bytes()
+        direct_event = {
+            "requestContext": {"http": {"method": "POST"}},
+            "body": json.dumps({
+                "action": "upload",
+                "filename": "../nested/test_upload.jpg",
+                "content_type": "image/jpeg",
+                "data_base64": base64.b64encode(sample_bytes).decode("ascii"),
+            }),
+        }
+        resp = gallery_handler.lambda_handler(direct_event, None)
+        self.assertEqual(resp["statusCode"], 201)
+        body = json.loads(resp["body"])
+        self.assertEqual(body["key"], "uploads/test_upload.jpg")
+        self.assertIn(("imgproc-input-24110206", "uploads/test_upload.jpg"), fake_s3.objects)
+
+        presign_event = {
+            "requestContext": {"http": {"method": "POST"}},
+            "body": json.dumps({
+                "action": "presign",
+                "filename": "oversized_6mb.jpg",
+                "content_type": "image/jpeg",
+            }),
+        }
+        presign_resp = gallery_handler.lambda_handler(presign_event, None)
+        self.assertEqual(presign_resp["statusCode"], 200)
+        presign_body = json.loads(presign_resp["body"])
+        self.assertEqual(presign_body["key"], "uploads/oversized_6mb.jpg")
+        self.assertIn("upload_url", presign_body)
 
 
 class TestCloudFormationTemplate(unittest.TestCase):

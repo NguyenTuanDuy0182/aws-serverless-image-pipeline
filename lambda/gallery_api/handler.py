@@ -1,7 +1,10 @@
+import base64
 from decimal import Decimal
 import json
 import logging
 import os
+import posixpath
+import re
 import boto3
 from botocore.config import Config
 
@@ -9,13 +12,16 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 AWS_REGION = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
+INPUT_BUCKET = os.environ.get("INPUT_BUCKET", "imgproc-input-24110206")
 OUTPUT_BUCKET = os.environ.get("OUTPUT_BUCKET", "imgproc-output-24110206")
 DYNAMODB_TABLE = os.environ.get("DYNAMODB_TABLE", "ImageMetadata")
 PRESIGNED_URL_TTL = int(os.environ.get("PRESIGNED_URL_TTL", "3600"))
+UPLOAD_URL_TTL = int(os.environ.get("UPLOAD_URL_TTL", "300"))
 CORS_ALLOW_ORIGIN = os.environ.get("CORS_ALLOW_ORIGIN", "*")
 ENABLE_APP_CORS = os.environ.get("ENABLE_APP_CORS", "true").lower() == "true"
 DEFAULT_LIMIT = 60
 MAX_LIMIT = 200
+SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 s3 = boto3.client("s3", region_name=AWS_REGION, config=Config(signature_version="s3v4"))
 dynamodb = boto3.resource("dynamodb", region_name=AWS_REGION)
@@ -34,14 +40,14 @@ def to_json_safe(value):
 
 
 def build_headers() -> dict:
-    # Tạo HTTP headers chuẩn JSON và kèm CORS nếu bật ở tầng ứng dụng
+    # Tạo HTTP headers chuẩn JSON và kèm CORS (hỗ trợ GET, POST upload, OPTIONS preflight)
     headers = {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
     }
     if ENABLE_APP_CORS:
         headers["Access-Control-Allow-Origin"] = CORS_ALLOW_ORIGIN
-        headers["Access-Control-Allow-Methods"] = "GET,OPTIONS"
+        headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
         headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
     return headers
 
@@ -55,6 +61,86 @@ def get_http_method(event: dict) -> str:
     if event.get("httpMethod"):
         return str(event["httpMethod"]).upper()
     return "GET"
+
+
+def parse_json_body(event: dict) -> dict:
+    # Giải mã body JSON của request POST (hỗ trợ cả trường hợp isBase64Encoded)
+    raw = (event or {}).get("body") or "{}"
+    if (event or {}).get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8")
+    if isinstance(raw, dict):
+        return raw
+    return json.loads(raw)
+
+
+def sanitize_filename(filename: str) -> str:
+    # Chuẩn hóa tên file an toàn, tránh path traversal khi ghi vào prefix uploads/
+    base = posixpath.basename(str(filename or "").replace("\\", "/")).strip()
+    cleaned = SAFE_NAME_RE.sub("_", base).strip("._")
+    if not cleaned:
+        raise ValueError("Invalid or empty filename")
+    return cleaned
+
+
+def handle_upload_post(event: dict) -> dict:
+    # Xử lý POST upload trực tiếp (base64 <= 4MB) hoặc cấp Presigned PUT URL cho file lớn hơn
+    body = parse_json_body(event)
+    action = str(body.get("action") or "upload").strip().lower()
+    safe_name = sanitize_filename(body.get("filename", ""))
+    content_type = str(body.get("content_type") or "application/octet-stream").split(";")[0].strip().lower()
+    s3_key = f"uploads/{safe_name}"
+
+    if action == "presign":
+        upload_url = s3.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": INPUT_BUCKET, "Key": s3_key, "ContentType": content_type},
+            ExpiresIn=UPLOAD_URL_TTL,
+        )
+        logger.info("UPLOAD_PRESIGN_OK | bucket=%s | key=%s | content_type=%s", INPUT_BUCKET, s3_key, content_type)
+        return {
+            "statusCode": 200,
+            "headers": build_headers(),
+            "body": json.dumps({
+                "mode": "presign",
+                "bucket": INPUT_BUCKET,
+                "key": s3_key,
+                "content_type": content_type,
+                "upload_url": upload_url,
+                "expires_in": UPLOAD_URL_TTL,
+            }),
+        }
+
+    data_b64 = body.get("data_base64")
+    if not data_b64:
+        return {
+            "statusCode": 400,
+            "headers": build_headers(),
+            "body": json.dumps({"error": "Missing data_base64 for direct upload"}),
+        }
+
+    raw_bytes = base64.b64decode(data_b64)
+    s3.put_object(
+        Bucket=INPUT_BUCKET,
+        Key=s3_key,
+        Body=raw_bytes,
+        ContentType=content_type,
+    )
+    logger.info(
+        "UPLOAD_DIRECT_OK | bucket=%s | key=%s | content_type=%s | size=%d",
+        INPUT_BUCKET, s3_key, content_type, len(raw_bytes),
+    )
+    return {
+        "statusCode": 201,
+        "headers": build_headers(),
+        "body": json.dumps({
+            "mode": "direct",
+            "bucket": INPUT_BUCKET,
+            "key": s3_key,
+            "size_bytes": len(raw_bytes),
+            "content_type": content_type,
+            "message": "Uploaded to S3 Input Bucket; Lambda processor triggered",
+        }),
+    }
 
 
 def scan_all_metadata() -> list[dict]:
@@ -113,6 +199,23 @@ def lambda_handler(event, context):
     if method == "OPTIONS":
         return {"statusCode": 204, "headers": build_headers(), "body": ""}
 
+    if method == "POST":
+        try:
+            return handle_upload_post(event or {})
+        except ValueError as err:
+            return {
+                "statusCode": 400,
+                "headers": build_headers(),
+                "body": json.dumps({"error": str(err)}),
+            }
+        except Exception as exc:
+            logger.exception("UPLOAD_API_ERROR | reason=%s", exc)
+            return {
+                "statusCode": 500,
+                "headers": build_headers(),
+                "body": json.dumps({"error": "Upload failed", "detail": str(exc)}),
+            }
+
     if method != "GET":
         return {
             "statusCode": 405,
@@ -152,6 +255,7 @@ def lambda_handler(event, context):
         )
 
         payload = {
+            "input_bucket": INPUT_BUCKET,
             "bucket": OUTPUT_BUCKET,
             "table": DYNAMODB_TABLE,
             "presigned_ttl_sec": PRESIGNED_URL_TTL,

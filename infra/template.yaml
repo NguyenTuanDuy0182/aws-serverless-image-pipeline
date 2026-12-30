@@ -268,6 +268,17 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - PUT
+              - POST
+              - HEAD
+            AllowedOrigins:
+              - "*"
+            MaxAge: 3600
       NotificationConfiguration:
         LambdaConfigurations:
           - Event: s3:ObjectCreated:*
@@ -335,6 +346,7 @@ Resources:
         S3Key: !Ref GalleryApiCodeKey
       Environment:
         Variables:
+          INPUT_BUCKET: !Ref InputBucket
           OUTPUT_BUCKET: !Ref OutputBucket
           DYNAMODB_TABLE: !Ref ImageMetadataTable
           PRESIGNED_URL_TTL: "3600"
