@@ -21,6 +21,7 @@ env:
   ACCOUNT_SUFFIX: "24110206"
   PILLOW_LAYER_ARN: arn:aws:lambda:us-east-1:493359774881:layer:pillow-py312-layer:1
   LAB_ROLE_ARN: arn:aws:iam::493359774881:role/LabRole
+  WEB_BUCKET: imgproc-gallery-24110206
 
 jobs:
   test-and-package:
@@ -187,6 +188,23 @@ jobs:
                 ProcessorMemoryMB=1024 \
                 AlertEmail="$ALERT_EMAIL"
           fi
+
+      - name: Deploy Gallery Web frontend to S3 & sync gallery API code
+        if: steps.check_creds.outputs.ready == 'true'
+        env:
+          ARTIFACTS_BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          aws s3 cp web/index.html "s3://${WEB_BUCKET}/index.html" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-cache" \
+            --region "$AWS_REGION"
+          # Cập nhật luôn code cho hàm imgproc-gallery-api (nếu tồn tại) để nút Upload POST chạy đồng bộ
+          aws lambda update-function-code \
+            --function-name imgproc-gallery-api \
+            --s3-bucket "$ARTIFACTS_BUCKET" \
+            --s3-key "artifacts/${SHORT_SHA}/gallery_api.zip" \
+            --region "$AWS_REGION" || true
 
       - name: Set up Python 3.12 for smoke test
         if: steps.check_creds.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.run_smoke_test == 'true')
